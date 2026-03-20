@@ -5,12 +5,18 @@ import uuid
 from backend.models.product import Product
 from backend.api.models.product import ProductCreate, ProductUpdate, ProductInDB
 
+import numpy as np
+
+def generate_product_embedding(text: str) -> list[float]:
+    return np.zeros(384).tolist() 
+
 class ProductService:
     def __init__(self, db: Session):
         self.db = db
     
     def create_product(self, product: ProductCreate) -> ProductInDB:
         db_product = Product(**product.dict())
+        db_product.product_embedding = generate_product_embedding(db_product.name)
         self.db.add(db_product)
         self.db.commit()
         self.db.refresh(db_product)

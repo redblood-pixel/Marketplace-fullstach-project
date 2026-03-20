@@ -1,6 +1,6 @@
 import uuid
 
-from backend.models.product import Base
+from .base import Base
 
 from sqlalchemy import UUID, String
 from sqlalchemy.orm import Mapped, mapped_column

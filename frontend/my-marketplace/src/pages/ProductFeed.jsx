@@ -1,33 +1,32 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "../components/Layout";
 import ProductCard from "../components/ProductCard";
-
-const mockProducts = [
-  { id: 1,  name: "Беспроводные наушники Pro", price: 2499, badge: "Хит продаж", category: "Электроника" },
-  { id: 2,  name: "Кожаный кошелёк Slim",      price: 890,  badge: "Хит продаж", category: "Аксессуары"  },
-  { id: 3,  name: "Термокружка 500мл",          price: 649,  badge: "Хит продаж", category: "Дом"         },
-  { id: 4,  name: "Рюкзак городской Canvas",    price: 3200, badge: "Хит продаж", category: "Сумки"       },
-  { id: 5,  name: "Умные часы Lite",            price: 5990, badge: "Хит продаж", category: "Электроника" },
-  { id: 6,  name: "Механическая клавиатура",    price: 4750, badge: "Хит продаж", category: "Электроника" },
-  { id: 7,  name: "Настольная лампа LED",       price: 1299, badge: "Хит продаж", category: "Дом"         },
-  { id: 8,  name: "Кроссовки Run Ultra",        price: 7800, badge: "Хит продаж", category: "Спорт"       },
-  { id: 9,  name: "Солнцезащитные очки Ray",    price: 2100, badge: "Хит продаж", category: "Аксессуары"  },
-  { id: 10, name: "Портативная колонка",        price: 3400, badge: "Хит продаж", category: "Электроника" },
-  { id: 11, name: "Йога-мат Premium",           price: 1850, badge: "Хит продаж", category: "Спорт"       },
-  { id: 12, name: "Керамическая кружка",        price: 390,  badge: "Хит продаж", category: "Дом"         },
-  { id: 13, name: "Велосипедный шлем",          price: 2650, badge: "Хит продаж", category: "Спорт"       },
-  { id: 14, name: "Деревянная рамка А4",        price: 450,  badge: "Хит продаж", category: "Дом"         },
-  { id: 15, name: "Смарт-колонка Mini",         price: 4200, badge: "Хит продаж", category: "Электроника" },
-  { id: 16, name: "Поясная сумка Urban",        price: 1600, badge: "Хит продаж", category: "Сумки"       },
-  { id: 17, name: "Блокнот Moleskine A5",       price: 720,  badge: "Хит продаж", category: "Канцелярия"  },
-  { id: 18, name: "Зарядное USB-C 65W",         price: 1190, badge: "Хит продаж", category: "Электроника" },
-  { id: 19, name: "Складной зонт Auto",         price: 850,  badge: "Хит продаж", category: "Аксессуары"  },
-  { id: 20, name: "Гантели 2×5кг",             price: 2200, badge: "Хит продаж", category: "Спорт"       },
-];
+import apiService from "../api/index";
 
 export default function ProductFeed() {
-  const [cart, setCart]           = useState({});
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        const response = await apiService.getProducts();
+        setProducts(response.data);
+        setError(null);
+      } catch (err) {
+        setError('Failed to fetch products. Please try again later.');
+        console.error('Error fetching products:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   const handleCartChange = (product, qty) => {
     setCart((prev) => {
@@ -40,7 +39,7 @@ export default function ProductFeed() {
 
   const totalItems = Object.values(cart).reduce((sum, q) => sum + q, 0);
 
-  const filtered = mockProducts.filter((p) =>
+  const filtered = products.filter((p) =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -52,7 +51,7 @@ export default function ProductFeed() {
           <div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Лента товаров</h1>
             <p className="text-sm text-slate-400 mt-0.5">
-              {filtered.length}{" "}
+              {filtered.length} 
               {filtered.length === 1 ? "товар" : filtered.length >= 2 && filtered.length <= 4 ? "товара" : "товаров"}
             </p>
           </div>
@@ -64,7 +63,16 @@ export default function ProductFeed() {
           )}
         </div>
 
-        {filtered.length > 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-24">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900"></div>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <span className="text-6xl mb-4 opacity-20 select-none">!</span>
+            <p className="text-slate-500 font-semibold">{error}</p>
+          </div>
+        ) : filtered.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {filtered.map((product) => (
               <ProductCard

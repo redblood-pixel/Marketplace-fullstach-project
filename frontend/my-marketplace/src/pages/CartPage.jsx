@@ -1,11 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Layout from "../components/Layout";
-
-const mockCartItems = [
-  { id: 1, name: "Беспроводные наушники Pro X500", price: 3000, badge: "Хит продаж", category: "Электроника", qty: 1 },
-  { id: 2, name: "Кожаный кошелёк Slim",           price: 890,  badge: "Хит продаж", category: "Аксессуары",  qty: 2 },
-  { id: 3, name: "Термокружка 500мл",               price: 649,  badge: "Хит продаж", category: "Дом",         qty: 1 },
-];
+import apiService from "../api/index";
 
 const DISCOUNT_RATE = 0.1;
 
@@ -60,22 +55,74 @@ function CartItem({ item, onQtyChange, onRemove }) {
 }
 
 export default function CartPage() {
-  const [items, setItems]           = useState(mockCartItems);
+  const [items, setItems] = useState([]);
   const [promoInput, setPromoInput] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
   const [checkoutDone, setCheckoutDone] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchCartItems = async () => {
+      try {
+        setLoading(true);
+        // In a real application, we would fetch the cart from the backend
+        // For now, we'll simulate this with a timeout and mock data
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Mock cart items - in a real app, this would come from the backend
+        const mockCartItems = [
+          { id: 1, name: "Беспроводные наушники Pro X500", price: 3000, badge: "Хит продаж", category: "Электроника", qty: 1 },
+          { id: 2, name: "Кожаный кошелёк Slim",           price: 890,  badge: "Хит продаж", category: "Аксессуары",  qty: 2 },
+          { id: 3, name: "Термокружка 500мл",               price: 649,  badge: "Хит продаж", category: "Дом",         qty: 1 },
+        ];
+        
+        setItems(mockCartItems);
+        setError(null);
+      } catch (err) {
+        setError('Failed to load cart items. Please try again later.');
+        console.error('Error loading cart:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCartItems();
+  }, []);
 
   const handleQtyChange = (id, newQty) => {
     if (newQty < 1) return;
     setItems((prev) => prev.map((item) => item.id === id ? { ...item, qty: newQty } : item));
   };
+  
   const handleRemove = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
 
-  const subtotal   = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const totalQty   = items.reduce((sum, item) => sum + item.qty, 0);
-  const discount   = promoApplied ? Math.round(subtotal * DISCOUNT_RATE) : 0;
-  const total      = subtotal - discount;
-  const isEmpty    = items.length === 0;
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
+  const discount = promoApplied ? Math.round(subtotal * DISCOUNT_RATE) : 0;
+  const total = subtotal - discount;
+  const isEmpty = items.length === 0;
+
+  if (loading) {
+    return (
+      <Layout cartCount={0}>
+        <div className="flex justify-center py-28">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900"></div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error) {
+    return (
+      <Layout cartCount={totalQty}>
+        <div className="flex flex-col items-center justify-center py-28 text-center">
+          <span className="text-6xl mb-4 opacity-20 select-none">!</span>
+          <p className="text-slate-500 font-semibold">{error}</p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout cartCount={totalQty}>

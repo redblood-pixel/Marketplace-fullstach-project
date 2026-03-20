@@ -2,7 +2,7 @@ import uuid
 
 from sqlalchemy import UUID, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from backend.models.product import Base
+from .base import Base
 
 class Category(Base):
     __tablename__ = "categories"

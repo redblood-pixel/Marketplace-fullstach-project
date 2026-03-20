@@ -74,7 +74,10 @@ export default function AppHeader({ totalItems = 0 }) {
             {['Все товары', 'Электроника', 'Аксессуары', 'Дом', 'Спорт', 'Сумки', 'Канцелярия'].map((cat) => (
               <button
                 key={cat}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.location.href = '/catalog';
+                }}
                 className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-900 hover:text-white transition-all"
               >
                 {cat}

@@ -3,18 +3,11 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from .base import Base
 from sqlalchemy import ForeignKey, String, Text, Numeric, Integer, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from pgvector.sqlalchemy import Vector
-
-class Base(DeclarativeBase):
-    pass
-
-
-# ==========================================
-# ГЛАВНАЯ СУЩНОСТЬ: ТОВАР
-# ==========================================
 
 class Product(Base):
     __tablename__ = "products"
@@ -23,7 +16,7 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text)
     
-    # FK на продавца (В схеме было Text, но это должен быть UUID)
+    # FK на продавца
     seller_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"))
     
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
@@ -33,7 +26,7 @@ class Product(Base):
     images: Mapped[list[str]] = mapped_column(JSONB, nullable=True) # Массив ссылок
     tags: Mapped[list[str]] = mapped_column(JSONB, nullable=True)
     
-    # Вектор для AI поиска (размерность 384 - стандарт для многих эмбеддинг-моделей)
+    # Вектор для AI поиска
     product_embedding: Mapped[list[float]] = mapped_column(Vector(384), nullable=True)
     
     # Агрегированные поля рейтинга и счетчики
@@ -65,33 +58,4 @@ class Favourite(Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
-
-# ==========================================
-# ЗАКАЗЫ И ОТЗЫВЫ
-# ==========================================
-
-
-
-class Review(Base):
-    __tablename__ = "reviews"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("products.id"))
-    rate: Mapped[Decimal] = mapped_column(Numeric(2, 1)) # Оценка от 1.0 до 5.0
-    text: Mapped[str] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-
-# ==========================================
-# УВЕДОМЛЕНИЯ
-# ==========================================
-
-class UserNotification(Base):
-    __tablename__ = "user_notifications"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    name: Mapped[str] = mapped_column(String(255))
-    description: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

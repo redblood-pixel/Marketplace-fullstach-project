@@ -1,50 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import Layout from "../components/Layout";
 import ProductCard from "../components/ProductCard";
-
-const mockProduct = {
-  id: 1,
-  name: "Беспроводные наушники Pro X500",
-  seller: "AudioTech Store",
-  rating: 4.8,
-  reviewCount: 214,
-  price: 3000,
-  badge: "Хит продаж",
-  category: "Электроника",
-  specs: [
-    { label: "Тип подключения", value: "Bluetooth 5.3"  },
-    { label: "Время работы",    value: "До 40 часов"     },
-    { label: "Диапазон частот", value: "20 Гц – 20 кГц" },
-    { label: "Вес",             value: "250 г"           },
-    { label: "Цвет",            value: "Матовый чёрный"  },
-    { label: "Гарантия",        value: "12 месяцев"      },
-  ],
-  images: [
-    { id: 1, label: "Вид спереди"      },
-    { id: 2, label: "Вид сбоку"        },
-    { id: 3, label: "Вид сзади"        },
-    { id: 4, label: "В сложенном виде" },
-    { id: 5, label: "Комплект"         },
-    { id: 6, label: "Детали"           },
-    { id: 7, label: "Разъём"           },
-    { id: 8, label: "Оголовье"         },
-    { id: 9, label: "Динамик"          },
-    { id: 10, label: "Кнопки"          },
-  ],
-};
-
-const mockRelated = [
-  { id: 11, name: "Наушники Lite 300",       price: 1499, badge: "Хит продаж", category: "Электроника" },
-  { id: 12, name: "Портативная колонка BT",  price: 2200, badge: "Хит продаж", category: "Электроника" },
-  { id: 13, name: "Зарядное USB-C 65W",      price: 1190, badge: "Хит продаж", category: "Электроника" },
-  { id: 14, name: "Чехол для наушников",     price: 390,  badge: "Хит продаж", category: "Аксессуары"  },
-  { id: 15, name: "Аудио-кабель 3.5мм",      price: 290,  badge: "Хит продаж", category: "Электроника" },
-  { id: 16, name: "Подставка для гарнитуры", price: 850,  badge: "Хит продаж", category: "Дом"         },
-  { id: 17, name: "Bluetooth адаптер",       price: 650,  badge: "Хит продаж", category: "Электроника" },
-  { id: 18, name: "Ушные подушки сменные",   price: 420,  badge: "Хит продаж", category: "Аксессуары"  },
-  { id: 19, name: "Смарт-часы Lite",         price: 5990, badge: "Хит продаж", category: "Электроника" },
-  { id: 20, name: "Powerbank 20000mAh",      price: 2800, badge: "Хит продаж", category: "Электроника" },
-];
+import apiService from "../api/index";
 
 function StarRating({ rating }) {
   return (
@@ -70,10 +28,40 @@ function ImagePlaceholder({ label, size = "normal" }) {
 }
 
 export default function ProductPage() {
+  const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [cart, setCart] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeThumb, setActiveThumb] = useState(0);
-  const [cart, setCart]               = useState({});
+  const { id } = useParams(); 
 
-  const product = mockProduct;
+  useEffect(() => {
+    if (!id) return;
+
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        // 5. ИСПОЛЬЗУЙ id ЗДЕСЬ
+        const response = await apiService.getProduct(id); 
+        setProduct(response.data);
+        
+        if (response.data.category) {
+          const relatedResponse = await apiService.getProducts({ category: response.data.category, limit: 6 });
+          setRelatedProducts(relatedResponse.data.filter(p => p.id !== response.data.id));
+        }
+        
+        setError(null);
+      } catch (err) {
+        setError('Failed to fetch product details. Please try again later.');
+        console.error('Error fetching product:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProduct();
+  }, [id]);
 
   const handleCartChange = (item, qty) => {
     setCart((prev) => {
@@ -85,7 +73,28 @@ export default function ProductPage() {
   };
 
   const totalItems = Object.values(cart).reduce((sum, q) => sum + q, 0);
-  const mainQty    = cart[product.id] ?? 0;
+  const mainQty = cart[product?.id] ?? 0;
+
+  if (loading) {
+    return (
+      <Layout cartCount={totalItems}>
+        <div className="flex justify-center py-24">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900"></div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <Layout cartCount={totalItems}>
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <span className="text-6xl mb-4 opacity-20 select-none">!</span>
+          <p className="text-slate-500 font-semibold">{error || 'Product not found'}</p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout cartCount={totalItems}>
@@ -95,7 +104,7 @@ export default function ProductPage() {
         <nav className="flex items-center gap-1.5 text-xs text-slate-400 py-3">
           <a href="/" className="hover:text-slate-700 transition-colors">Главная</a>
           <span>/</span>
-          <a href="/catalog" className="hover:text-slate-700 transition-colors">Электроника</a>
+          <a href="/catalog" className="hover:text-slate-700 transition-colors">{product.category}</a>
           <span>/</span>
           <span className="text-slate-600 font-medium truncate max-w-[160px]">{product.name}</span>
         </nav>
@@ -106,37 +115,44 @@ export default function ProductPage() {
           {/* Images */}
           <div className="flex flex-col gap-3">
             <div className="relative rounded-2xl overflow-hidden bg-white border border-slate-100 h-96 shadow-sm">
-              <ImagePlaceholder label={product.images[activeThumb]?.label} />
-              <span className="absolute top-4 left-4 bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg">
-                {product.badge}
-              </span>
-              <button onClick={() => setActiveThumb((p) => (p - 1 + product.images.length) % product.images.length)}
+              <ImagePlaceholder label={product.images?.[activeThumb]?.label || 'Product Image'} />
+              {product.badge && (
+                <span className="absolute top-4 left-4 bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                  {product.badge}
+                </span>
+              )}
+              <button onClick={() => setActiveThumb((p) => (p - 1 + (product.images?.length || 1)) % (product.images?.length || 1))}
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow hover:bg-white transition-all">
                 <svg className="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
-              <button onClick={() => setActiveThumb((p) => (p + 1) % product.images.length)}
+              <button onClick={() => setActiveThumb((p) => (p + 1) % (product.images?.length || 1))}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow hover:bg-white transition-all">
                 <svg className="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
-                {product.images.map((_, i) => (
-                  <button key={i} onClick={() => setActiveThumb(i)}
-                    className={`h-1.5 rounded-full transition-all ${i === activeThumb ? "bg-slate-900 w-4" : "w-1.5 bg-slate-400/50"}`} />
+              {product.images && product.images.length > 1 && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+                  {product.images.map((_, i) => (
+                    <button key={i} onClick={() => setActiveThumb(i)}
+                      className={`h-1.5 rounded-full transition-all ${i === activeThumb ? "bg-slate-900 w-4" : "w-1.5 bg-slate-400/50"}`} />
+                  ))}
+                </div>
+              )}
+            </div>
+            {product.images && product.images.length > 1 && (
+              <div className="grid grid-cols-5 gap-2">
+                {product.images.map((img, i) => (
+                  <button key={img.id || i} onClick={() => setActiveThumb(i)}
+                    className={`relative h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === activeThumb ? "border-slate-900 shadow-md scale-105" : "border-slate-100 hover:border-slate-300"}`}
+                  >
+                    <ImagePlaceholder size="thumb" />
+                  </button>
                 ))}
               </div>
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {product.images.map((img, i) => (
-                <button key={img.id} onClick={() => setActiveThumb(i)}
-                  className={`relative h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === activeThumb ? "border-slate-900 shadow-md scale-105" : "border-slate-100 hover:border-slate-300"}`}>
-                  <ImagePlaceholder size="thumb" />
-                </button>
-              ))}
-            </div>
+            )}
           </div>
 
           {/* Info */}
@@ -156,7 +172,7 @@ export default function ProductPage() {
             <div>
               <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-3">О товаре</h2>
               <div className="divide-y divide-slate-100">
-                {product.specs.map((spec, i) => (
+                {product.specs && product.specs.map((spec, i) => (
                   <div key={i} className="flex items-center justify-between py-3 group">
                     <span className="text-sm text-slate-500 group-hover:text-slate-700 transition-colors">{spec.label}</span>
                     <span className="text-sm font-semibold text-slate-800">{spec.value}</span>
@@ -205,12 +221,12 @@ export default function ProductPage() {
               <h2 className="text-xl font-black text-slate-900 tracking-tight">Похожие товары</h2>
               <p className="text-sm text-slate-400 mt-0.5">Вам также может понравиться</p>
             </div>
-            <a href="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline underline-offset-2 transition-colors">
+            <a href="/products?category=" className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline underline-offset-2 transition-colors">
               Смотреть все
             </a>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {mockRelated.map((item) => (
+            {relatedProducts.map((item) => (
               <ProductCard key={item.id} product={item} initialQty={cart[item.id] ?? 0} onCartChange={handleCartChange} />
             ))}
           </div>

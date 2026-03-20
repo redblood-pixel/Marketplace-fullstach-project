@@ -7,4 +7,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      // Removed proxy configuration since we're using direct URLs
+    },
+  },
 })

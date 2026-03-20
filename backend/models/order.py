@@ -3,7 +3,7 @@ import enum
 from datetime import datetime
 from decimal import Decimal
 
-from backend.models.product import Base
+from .base import Base
 
 
 from sqlalchemy import ForeignKey, Numeric, UUID, func, Integer

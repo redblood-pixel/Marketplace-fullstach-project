@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from backend.api.routes import categories, users, sellers, orders, products
 
-api_router = APIRouter()
+api_router = APIRouter(prefix="/api/v1")
 
 api_router.include_router(categories.router, prefix="", tags=["categories"])
 api_router.include_router(users.router, prefix="", tags=["users"])
