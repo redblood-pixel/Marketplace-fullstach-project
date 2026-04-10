@@ -5,17 +5,14 @@ import ProductFeed  from './pages/ProductFeed'
 import ProductPage  from './pages/ProductPage'
 import CatalogPage  from './pages/CatalogPage'
 import CartPage     from './pages/CartPage'
+import { AuthProvider } from './context/AuthContext'
+import App from './App'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/"            element={<ProductFeed />} />
-        <Route path="/product/:id" element={<ProductPage />} />
-        <Route path="/catalog"     element={<CatalogPage />} />
-        <Route path="/cart"        element={<CartPage />}    />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>
 )

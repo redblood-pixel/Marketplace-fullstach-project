@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import uuid
-from backend.db import get_db
+from storage import get_db
 
-from backend.api.models.category import CategoryCreate, CategoryUpdate, CategoryInDB
-from backend.services.category_service import CategoryService
+from api.schemas.category import CategoryCreate, CategoryUpdate, CategoryInDB
+from services.category_service import CategoryService
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 

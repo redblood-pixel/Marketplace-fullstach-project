@@ -51,59 +51,53 @@ export default function CatalogPage() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center py-24">
-          <p className="text-slate-500">Загрузка категорий...</p>
-        </div>
-      </Layout>
+      <div className="flex items-center justify-center py-24">
+        <p className="text-slate-500">Загрузка категорий...</p>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-slate-500 font-semibold">Ошибка загрузки категорий</p>
-          <p className="text-slate-400 text-sm mt-1">{error}</p>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <p className="text-slate-500 font-semibold">Ошибка загрузки категорий</p>
+        <p className="text-slate-400 text-sm mt-1">{error}</p>
+      </div>
     );
   }
 
   return (
-    <Layout searchValue={searchQuery} onSearch={setSearchQuery}>
-      <div className="max-w-6xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-8">
 
-        <div className="mb-8 flex items-end justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Каталог товаров</h1>
-            <p className="text-sm text-slate-400 mt-0.5">
-              {filtered.length} {" "}
-              {filtered.length === 1 ? "категория" : filtered.length >= 2 && filtered.length <= 4 ? "категории" : "категорий"}
-            </p>
-          </div>
-          {searchQuery && (
-            <button onClick={() => setSearchQuery("")}
-              className="text-xs text-slate-500 hover:text-slate-800 underline underline-offset-2 transition-colors">
-              Сбросить поиск
-            </button>
-          )}
+      <div className="mb-8 flex items-end justify-between">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Каталог товаров</h1>
+          <p className="text-sm text-slate-400 mt-0.5">
+            {filtered.length} {" "}
+            {filtered.length === 1 ? "категория" : filtered.length >= 2 && filtered.length <= 4 ? "категории" : "категорий"}
+          </p>
         </div>
-
-        {filtered.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {filtered.map((category) => (
-              <CategoryCard key={category.id} category={category} />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <span className="text-6xl mb-4 opacity-20 select-none">◎</span>
-            <p className="text-slate-500 font-semibold">Категория не найдена</p>
-            <p className="text-slate-400 text-sm mt-1">Попробуйте другой запрос</p>
-          </div>
+        {searchQuery && (
+          <button onClick={() => setSearchQuery("")}
+            className="text-xs text-slate-500 hover:text-slate-800 underline underline-offset-2 transition-colors">
+            Сбросить поиск
+          </button>
         )}
       </div>
-    </Layout>
+
+      {filtered.length > 0 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {filtered.map((category) => (
+            <CategoryCard key={category.id} category={category} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <span className="text-6xl mb-4 opacity-20 select-none">◎</span>
+          <p className="text-slate-500 font-semibold">Категория не найдена</p>
+          <p className="text-slate-400 text-sm mt-1">Попробуйте другой запрос</p>
+        </div>
+      )}
+    </div>
   );
 }

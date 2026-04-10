@@ -1,9 +1,9 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
-import CatalogPage from './pages/CatalogPage';
-import ProductPage from './pages/ProductPage';
-import CartPage from './pages/CartPage';
 import ProductFeed from './pages/ProductFeed';
+import ProductPage from './pages/ProductPage';
+import CatalogPage from './pages/CatalogPage';
+import CartPage from './pages/CartPage';
 
 function App() {
   return (

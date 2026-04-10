@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.core.config import settings
+from core import settings
 
 def get_db():
     db = SessionLocal()

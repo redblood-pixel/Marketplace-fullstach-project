@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import uuid
 
-from backend.db import get_db
-from backend.api.models.order import OrderCreate, OrderUpdate, OrderInDB
-from backend.services.order_service import OrderService
+from storage import get_db
+from api.schemas.order import OrderCreate, OrderUpdate, OrderInDB
+from services.order_service import OrderService
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 

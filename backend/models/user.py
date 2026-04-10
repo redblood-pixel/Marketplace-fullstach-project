@@ -6,6 +6,7 @@ from .base import Base
 
 from sqlalchemy import UUID, String, Text, ForeignKey, Numeric, func
 from sqlalchemy.orm import Mapped, mapped_column
+from pgvector.sqlalchemy import Vector
 
 class User(Base):
     __tablename__ = "users"
@@ -13,6 +14,8 @@ class User(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password: Mapped[str] = mapped_column(String(255))
+    # user_embedding: Mapped[list[float]] = mapped_column(Vector(768), nullable=True)
 
 
 class Review(Base):

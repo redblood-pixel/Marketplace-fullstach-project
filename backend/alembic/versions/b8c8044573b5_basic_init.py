@@ -1,7 +1,7 @@
 """basic init
 
 Revision ID: b8c8044573b5
-Revises: 
+Revises:
 Create Date: 2026-03-20 11:59:03.811324
 
 """
@@ -28,15 +28,19 @@ def upgrade() -> None:
     sa.Column('name', sa.String(length=255), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
-    op.create_table('sellers',
-    sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('name', sa.String(length=255), nullable=False),
-    sa.PrimaryKeyConstraint('id')
-    )
     op.create_table('users',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('name', sa.String(length=255), nullable=False),
     sa.Column('email', sa.String(length=255), nullable=False),
+    sa.Column('password', sa.String(length=255), nullable=False),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('sellers',
+    sa.Column('id', sa.UUID(), nullable=False),
+    sa.Column('user_id', sa.UUID(), nullable=False),
+    sa.Column('name', sa.String(length=255), nullable=False),
+    sa.Column('description', sa.String(length=1023), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
@@ -56,9 +60,10 @@ def upgrade() -> None:
     sa.Column('seller_id', sa.UUID(), nullable=False),
     sa.Column('price', sa.Numeric(precision=10, scale=2), nullable=False),
     sa.Column('characteristics', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    sa.Column('preview', sa.Text(), nullable=True),
     sa.Column('images', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('tags', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
-    sa.Column('product_embedding', pgvector.sqlalchemy.vector.VECTOR(dim=384), nullable=True),
+    sa.Column('product_embedding', pgvector.sqlalchemy.vector.VECTOR(dim=768), nullable=True),
     sa.Column('average_rating', sa.Numeric(precision=3, scale=2), nullable=False),
     sa.Column('reviews_count', sa.Integer(), nullable=False),
     sa.Column('purchases_count', sa.Integer(), nullable=False),

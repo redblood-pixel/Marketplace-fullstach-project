@@ -5,10 +5,9 @@ import uuid
 class UserBase(BaseModel):
     name: str
     email: str
+    password: str
 
 class UserCreate(UserBase):
-    pass
-class UserUpdate(UserBase):
     pass
 class UserInDB(UserBase):
     id: uuid.UUID

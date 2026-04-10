@@ -1,14 +1,5 @@
 import { useState } from "react";
 
-/**
- * ProductCard — переиспользуемая карточка товара.
- *
- * Props:
- *   product  — объект товара { id, name, price, badge, category }
- *   onCartChange(product, qty) — колбэк при изменении количества (qty=0 → удалить)
- *   initialQty — начальное кол-во (если товар уже в корзине), по умолчанию 0
- */
-
 const categoryColors = {
   Электроника: "bg-blue-50 text-blue-600",
   Аксессуары:  "bg-amber-50 text-amber-600",
@@ -59,19 +50,31 @@ export default function ProductCard({ product, onCartChange, initialQty = 0 }) {
 
         {/* ── Image area ── */}
         <div className="relative bg-slate-50 h-44 flex items-center justify-center overflow-hidden">
+          {product.preview ? (
+            <img
+              src={product.preview}
+              alt={product.name}
+              className="absolute inset-0 w-full h-full object-cover z-10"
+              onError={(e) => {
+                e.target.style.display = 'none';
+              }}
+            />
+          ) : null}
+
           <div className="absolute inset-0 bg-gradient-to-br from-slate-100 to-slate-200" />
-          <span className="relative text-5xl opacity-20 group-hover:scale-110 transition-transform duration-500 select-none">
+
+          <span className="relative text-5xl opacity-20 group-hover:scale-110 transition-transform duration-500 select-none z-20">
             {icon}
           </span>
-          <span className="absolute top-3 left-3 bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-md">
+
+          <span className="absolute top-3 left-3 bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-md z-20">
             {product.badge}
           </span>
-          <span className={`absolute top-3 right-3 text-[10px] font-semibold px-2 py-1 rounded-md ${colorClass}`}>
+          <span className={`absolute top-3 right-3 text-[10px] font-semibold px-2 py-1 rounded-md ${colorClass} z-20`}>
             {product.category}
           </span>
         </div>
 
-        {/* ── Content ── */}
         <div className="p-4 flex flex-col flex-1">
           <p className="text-sm font-semibold text-slate-800 leading-snug mb-3 flex-1">
             {product.name}
@@ -82,9 +85,8 @@ export default function ProductCard({ product, onCartChange, initialQty = 0 }) {
               ₽{product.price.toLocaleString("ru-RU")}
             </span>
 
-            {/* ── Cart control ── */}
+            {/* Cart control */}
             {qty === 0 ? (
-              /* Первое добавление */
               <button
                 onClick={(e) => {
                   e.preventDefault();
@@ -95,7 +97,6 @@ export default function ProductCard({ product, onCartChange, initialQty = 0 }) {
                 В корзину
               </button>
             ) : (
-              /* Счётчик количества */
               <div className="flex items-center gap-0 border border-slate-200 rounded-xl overflow-hidden">
                 <button
                   onClick={(e) => {

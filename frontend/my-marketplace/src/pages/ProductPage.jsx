@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import ProductCard from "../components/ProductCard";
 import apiService from "../api/index";
+import AddToCartButton from "../components/AddToCartButton";
 
 function StarRating({ rating }) {
   return (
@@ -16,51 +17,45 @@ function StarRating({ rating }) {
   );
 }
 
-function ImagePlaceholder({ label, size = "normal" }) {
-  return (
-    <div className="relative w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center gap-1 overflow-hidden">
-      <div className="absolute inset-0 opacity-5"
-        style={{ backgroundImage: "repeating-linear-gradient(45deg,#94a3b8 0,#94a3b8 1px,transparent 0,transparent 50%)", backgroundSize: "12px 12px" }} />
-      <span className="text-slate-300 text-2xl select-none">◫</span>
-      {size !== "thumb" && <span className="text-slate-400 text-xs font-medium">{label}</span>}
-    </div>
-  );
-}
-
 export default function ProductPage() {
+  const { id } = useParams();
   const [product, setProduct] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [similarProducts, setSimilarProducts] = useState([]);
   const [cart, setCart] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const [activeThumb, setActiveThumb] = useState(0);
-  const { id } = useParams(); 
 
   useEffect(() => {
     if (!id) return;
 
-    const fetchProduct = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
-        // 5. ИСПОЛЬЗУЙ id ЗДЕСЬ
-        const response = await apiService.getProduct(id); 
-        setProduct(response.data);
-        
-        if (response.data.category) {
-          const relatedResponse = await apiService.getProducts({ category: response.data.category, limit: 6 });
-          setRelatedProducts(relatedResponse.data.filter(p => p.id !== response.data.id));
-        }
-        
         setError(null);
+
+        const productResponse = await apiService.getProduct(id);
+        setProduct(productResponse.data);
+
+        try {
+          const similarResponse = await apiService.getSimilarProducts(id, 10);
+          const filtered = similarResponse.data.filter(p => p.id !== id);
+          setSimilarProducts(filtered);
+        } catch (err) {
+          console.warn("Не удалось загрузить похожие товары:", err);
+          setSimilarProducts([]);
+        }
+
       } catch (err) {
-        setError('Failed to fetch product details. Please try again later.');
+        setError('Не удалось загрузить товар. Попробуйте позже.');
         console.error('Error fetching product:', err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProduct();
+    fetchData();
   }, [id]);
 
   const handleCartChange = (item, qty) => {
@@ -90,148 +85,143 @@ export default function ProductPage() {
       <Layout cartCount={totalItems}>
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <span className="text-6xl mb-4 opacity-20 select-none">!</span>
-          <p className="text-slate-500 font-semibold">{error || 'Product not found'}</p>
+          <p className="text-slate-500 font-semibold">{error || 'Товар не найден'}</p>
+          <Link to="/" className="mt-4 text-slate-900 font-bold underline">Вернуться на главную</Link>
         </div>
       </Layout>
     );
   }
 
+  const allImages = [];
+  if (product.preview) {
+    allImages.push({ id: 'preview', url: product.preview, label: product.name });
+  }
+  if (product.images && Array.isArray(product.images)) {
+    allImages.push(...product.images);
+  }
+  const safeActiveThumb = allImages.length > 0 ? Math.min(activeThumb, allImages.length - 1) : 0;
+  const hasMultipleImages = allImages.length > 1;
+
   return (
-    <Layout cartCount={totalItems}>
-      <div className="max-w-6xl mx-auto px-4 pb-12">
+    <div className="max-w-6xl mx-auto px-4 pb-12">
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-slate-400 py-3">
-          <a href="/" className="hover:text-slate-700 transition-colors">Главная</a>
-          <span>/</span>
-          <a href="/catalog" className="hover:text-slate-700 transition-colors">{product.category}</a>
-          <span>/</span>
-          <span className="text-slate-600 font-medium truncate max-w-[160px]">{product.name}</span>
-        </nav>
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-xs text-slate-400 py-3">
+        <Link to="/" className="hover:text-slate-700">Главная</Link>
+        <span>/</span>
+        <Link to={`/catalog?category=${product.category}`} className="hover:text-slate-700">{product.category}</Link>
+        <span>/</span>
+        <span className="text-slate-600 font-medium truncate max-w-[160px]">{product.name}</span>
+      </nav>
 
-        {/* Product detail */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+      {/* Product Detail Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-16">
 
-          {/* Images */}
-          <div className="flex flex-col gap-3">
-            <div className="relative rounded-2xl overflow-hidden bg-white border border-slate-100 h-96 shadow-sm">
-              <ImagePlaceholder label={product.images?.[activeThumb]?.label || 'Product Image'} />
-              {product.badge && (
-                <span className="absolute top-4 left-4 bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg">
-                  {product.badge}
-                </span>
-              )}
-              <button onClick={() => setActiveThumb((p) => (p - 1 + (product.images?.length || 1)) % (product.images?.length || 1))}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow hover:bg-white transition-all">
-                <svg className="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button onClick={() => setActiveThumb((p) => (p + 1) % (product.images?.length || 1))}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center shadow hover:bg-white transition-all">
-                <svg className="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-              {product.images && product.images.length > 1 && (
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
-                  {product.images.map((_, i) => (
-                    <button key={i} onClick={() => setActiveThumb(i)}
-                      className={`h-1.5 rounded-full transition-all ${i === activeThumb ? "bg-slate-900 w-4" : "w-1.5 bg-slate-400/50"}`} />
+        {/* Images Section (Ваш существующий код галереи) */}
+        <div className="flex flex-col gap-3">
+          <div className="relative rounded-2xl overflow-hidden bg-white border border-slate-100 h-96 shadow-sm group">
+            {allImages.length > 0 ? (
+              <>
+                <img
+                  src={allImages[safeActiveThumb].url}
+                  alt={product.name}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 z-10"
+                  onError={(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }}
+                />
+                <div className="absolute inset-0 bg-slate-50 flex items-center justify-center">
+                  <span className="text-6xl text-slate-200">📦</span>
+                </div>
+              </>
+            ) : (
+              <div className="absolute inset-0 bg-slate-50 flex items-center justify-center">
+                <span className="text-6xl text-slate-200">📦</span>
+              </div>
+            )}
+
+            {hasMultipleImages && (
+              <>
+                <button onClick={() => setActiveThumb((p) => (p - 1 + allImages.length) % allImages.length)} className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow z-10">←</button>
+                <button onClick={() => setActiveThumb((p) => (p + 1) % allImages.length)} className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow z-10">→</button>
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 z-10">
+                  {allImages.map((_, i) => (
+                    <button key={i} onClick={() => setActiveThumb(i)} className={`h-1.5 rounded-full ${i === safeActiveThumb ? "bg-slate-900 w-4" : "bg-slate-400 w-1.5"}`} />
                   ))}
                 </div>
-              )}
+              </>
+            )}
+          </div>
+
+          {hasMultipleImages && (
+            <div className="grid grid-cols-5 gap-2">
+              {allImages.map((img, i) => (
+                <button key={i} onClick={() => setActiveThumb(i)} className={`h-16 rounded-xl overflow-hidden border-2 ${i === safeActiveThumb ? "border-slate-900" : "border-slate-100"}`}>
+                  <img src={img.url} className="w-full h-full object-cover" alt="" />
+                </button>
+              ))}
             </div>
-            {product.images && product.images.length > 1 && (
-              <div className="grid grid-cols-5 gap-2">
-                {product.images.map((img, i) => (
-                  <button key={img.id || i} onClick={() => setActiveThumb(i)}
-                    className={`relative h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === activeThumb ? "border-slate-900 shadow-md scale-105" : "border-slate-100 hover:border-slate-300"}`}
-                  >
-                    <ImagePlaceholder size="thumb" />
-                  </button>
+          )}
+        </div>
+
+        {/* Info Section */}
+        <div className="flex flex-col gap-6">
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-3">{product.name}</h1>
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">{product.seller}</span>
+              <div className="flex items-center gap-1.5">
+                <StarRating rating={product.rating || 0} />
+                <span className="text-sm font-bold text-slate-700">{product.rating || 0}</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-3">О товаре</h2>
+            <p className="text-slate-600 text-sm leading-relaxed mb-4">{product.description}</p>
+            {/* Характеристики */}
+            {product.specs && (
+              <div className="divide-y divide-slate-100">
+                {product.specs.map((spec, i) => (
+                  <div key={i} className="flex items-center justify-between py-3">
+                    <span className="text-sm text-slate-500">{spec.label}</span>
+                    <span className="text-sm font-semibold text-slate-800">{spec.value}</span>
+                  </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Info */}
-          <div className="flex flex-col gap-6">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-3">{product.name}</h1>
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">{product.seller}</span>
-                <div className="flex items-center gap-1.5">
-                  <StarRating rating={product.rating} />
-                  <span className="text-sm font-bold text-slate-700">{product.rating}</span>
-                  <span className="text-xs text-slate-400">({product.reviewCount} отзывов)</span>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-3">О товаре</h2>
-              <div className="divide-y divide-slate-100">
-                {product.specs && product.specs.map((spec, i) => (
-                  <div key={i} className="flex items-center justify-between py-3 group">
-                    <span className="text-sm text-slate-500 group-hover:text-slate-700 transition-colors">{spec.label}</span>
-                    <span className="text-sm font-semibold text-slate-800">{spec.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-auto pt-4 border-t border-slate-100">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs text-slate-400 mb-0.5">Цена</p>
-                  <p className="text-3xl font-black text-slate-900 tracking-tight">
-                    ₽{(product.price * (mainQty || 1)).toLocaleString("ru-RU")}
-                  </p>
-                  {mainQty > 1 && (
-                    <p className="text-xs text-slate-400 mt-0.5">₽{product.price.toLocaleString("ru-RU")} × {mainQty}</p>
-                  )}
-                </div>
-                {mainQty === 0 ? (
-                  <button onClick={() => handleCartChange(product, 1)}
-                    className="px-8 py-3.5 rounded-xl font-black text-sm bg-slate-900 text-white hover:bg-slate-700 active:scale-95 transition-all duration-200">
-                    В корзину
-                  </button>
-                ) : (
-                  <div className="flex items-center border-2 border-slate-900 rounded-xl overflow-hidden">
-                    <button onClick={() => handleCartChange(product, mainQty - 1)}
-                      className="w-11 h-11 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition-colors font-bold text-xl">−</button>
-                    <span className="w-10 text-center text-base font-black text-slate-900 select-none">{mainQty}</span>
-                    <button onClick={() => handleCartChange(product, mainQty + 1)}
-                      className="w-11 h-11 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition-colors font-bold text-xl">+</button>
-                  </div>
-                )}
-              </div>
-              <button className="mt-3 w-full py-3 rounded-xl font-semibold text-sm text-slate-600 border border-slate-200 hover:border-slate-400 hover:text-slate-900 transition-all duration-200">
-                Купить сейчас
-              </button>
-            </div>
-          </div>
+          <AddToCartButton
+              product={product}
+            />
         </div>
+      </div>
 
-        {/* Related */}
-        <section className="mt-16">
+      {similarProducts.length > 0 && (
+        <section className="mt-16 border-t border-slate-100 pt-12">
           <div className="flex items-end justify-between mb-6">
             <div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">Похожие товары</h2>
               <p className="text-sm text-slate-400 mt-0.5">Вам также может понравиться</p>
             </div>
-            <a href="/products?category=" className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline underline-offset-2 transition-colors">
+            <Link to="/catalog" className="text-xs font-semibold text-slate-500 hover:text-slate-900 underline underline-offset-2">
               Смотреть все
-            </a>
+            </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {relatedProducts.map((item) => (
-              <ProductCard key={item.id} product={item} initialQty={cart[item.id] ?? 0} onCartChange={handleCartChange} />
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {similarProducts.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                initialQty={cart[item.id] ?? 0}
+                onCartChange={handleCartChange}
+              />
             ))}
           </div>
         </section>
-      </div>
-    </Layout>
+      )}
+
+    </div>
   );
 }

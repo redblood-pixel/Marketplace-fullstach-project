@@ -4,6 +4,8 @@ import uuid
 
 class SellerBase(BaseModel):
     name: str
+    user_id: uuid.UUID
+    description: str
 
 class SellerCreate(SellerBase):
     pass

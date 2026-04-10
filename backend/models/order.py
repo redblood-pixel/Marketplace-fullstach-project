@@ -9,7 +9,6 @@ from .base import Base
 from sqlalchemy import ForeignKey, Numeric, UUID, func, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
-# 2. Перечисления (Enums)
 class OrderStatus(enum.Enum):
     CREATED = "CREATED"
     IN_TRANSIT = "IN_TRANSIT"

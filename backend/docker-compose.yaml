@@ -9,3 +9,36 @@ services:
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=pass
       - POSTGRES_DB=testdb
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # app:
+  #   build: .
+  #   volumes:
+  #     # Сохраняем кэш моделей на хосте, чтобы не качать при каждом рестарте
+  #     - hf_cache:/root/.cache/huggingface
+  #   environment:
+  #     - TRANSFORMERS_CACHE=/root/.cache/huggingface
+
+volumes:
+  minio_data:
+  pg_data:
+  # hf_cache:

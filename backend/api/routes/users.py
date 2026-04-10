@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import uuid
 
-from backend.db import get_db
-from backend.api.models.user import UserCreate, UserUpdate, UserInDB
-from backend.services.user_service import UserService
+from storage import get_db
+from api.schemas.user import UserCreate, UserInDB
+from services.user_service import UserService
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -26,13 +26,13 @@ def read_users(offset: int = 0, limit: int = 100, db: Session = Depends(get_db))
     service = UserService(db)
     return service.get_users(offset, limit)
 
-@router.put("/{user_id}", response_model=UserInDB)
-def update_user(user_id: uuid.UUID, user: UserUpdate, db: Session = Depends(get_db)):
-    service = UserService(db)
-    db_user = service.update_user(user_id, user)
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return db_user
+# @router.put("/{user_id}", response_model=UserInDB)
+# def update_user(user_id: uuid.UUID, user: UserUpdate, db: Session = Depends(get_db)):
+#     service = UserService(db)
+#     db_user = service.update_user(user_id, user)
+#     if db_user is None:
+#         raise HTTPException(status_code=404, detail="User not found")
+#     return db_user
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: uuid.UUID, db: Session = Depends(get_db)):

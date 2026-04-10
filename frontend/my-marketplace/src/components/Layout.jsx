@@ -1,12 +1,5 @@
-// src/components/Layout.jsx
 import AppHeader from './AppHeader'
 
-// Layout — общая обёртка для всех страниц.
-// Подключает AppHeader (с ProfileSidebar внутри) и Footer.
-//
-// Props:
-//   children   — контент страницы
-//   totalItems — кол-во товаров в корзине для бейджа в хедере
 export default function Layout({ children, totalItems = 0 }) {
   return (
     <div
